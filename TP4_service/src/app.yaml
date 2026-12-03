@@ -1,0 +1,4 @@
+domain_path: /home/richardraffanti/xilproj/TP4_FPGA_software/platform_01/export/platform_01/sw/standalone_microblaze_riscv_0
+app_src_dir: C:\AMDDesignTools\2025.2\Vitis\data\embeddedsw\lib\sw_apps\empty_application
+template: empty_application
+lang: c
