@@ -59,6 +59,14 @@
 //#define IIC_BASE_ADDRESS XPAR_IIC_0_BASEADDR
 #define IIC_BASE_ADDRESS XPAR_XIIC_0_BASEADDR
 #define TEMPSENSOR1 0x48
+//The build identification ROM (id_rom_AXI in the gateware), read once at boot and
+//returned by command 0x29.  Layout is in the manual and scripts/id_rom.tcl.
+//Hardware exported before the ROM was added has no XPAR_ID_ROM_AXI_0_BASEADDR: then
+//the ID block returned is all zeros.
+#ifdef XPAR_ID_ROM_AXI_0_BASEADDR
+#define ID_ROM_ADDR XPAR_ID_ROM_AXI_0_BASEADDR
+#endif
+#define ID_ROM_BYTES 64
 #ifdef CRUNCHED
 //The Gain and Offset LUT RAMs for the TOT gain/offset cores
 #define GAIN_BRAM_ADDR XPAR_AXI_BRAM_CTRL_GAIN_S_AXI_BASEADDR
@@ -142,6 +150,8 @@ void empty_fifo(void);
 int check_wresponse(int cmd);
 //Read the housekeeping data and send bac a packet
 void SendHK(void);
+//Copy the build identification ROM into id_rom[] and print it
+void Read_ID_ROM(void);
 //Set the IIC MUX to the desired channel
 void SetIICMux(u16 val);
 //Compute and return IPv4 checksum, hptr points to header data
@@ -184,5 +194,7 @@ void PHY_DumpRegs(void);
 void PHY_Write(u32 reg, u16 data);
 void PHY_WriteExt(u32 reg, u16 data);
 int read_bulk_resp(u8* send_buf);
+u16 Read_TP4_COMPACT_ADC(u8 chan);
+
 #endif
 

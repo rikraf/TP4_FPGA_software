@@ -31,6 +31,7 @@
 			      <0x00000000 &microblaze_riscv_0_local_memory_dlmb_bram_if_cntlr 0x00000000 0x100000>, 
 			      <0x00100000 &timepix4_command_out_0 0x00100000 0x1000>, 
 			      <0x00101000 &timepix_gpio_AXI_0 0x00101000 0x1000>, 
+			      <0x00102000 &id_rom_AXI_0 0x00102000 0x1000>, 
 			      <0x00110000 &timepix4_sc_in_AXI_0 0x00110000 0x1000>, 
 			      <0x40000000 &axi_gpio_cmac 0x40000000 0x10000>, 
 			      <0x40010000 &axi_gpio_1 0x40010000 0x10000>, 

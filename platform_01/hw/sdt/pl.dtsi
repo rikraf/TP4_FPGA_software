@@ -473,6 +473,14 @@
 			xlnx,data-bits = <8>;
 			xlnx,parity = "No_Parity";
 		};
+		id_rom_AXI_0: id_rom_AXI@102000 {
+			compatible = "xlnx,id-rom-AXI-1.0";
+			status = "okay";
+			xlnx,ip-name = "id_rom_AXI";
+			xlnx,edk-iptype = "PERIPHERAL";
+			reg = <0x00102000 0x1000>;
+			xlnx,name = "id_rom_AXI_0";
+		};
 		microblaze_riscv_0_local_memory_dlmb_bram_if_cntlr: lmb_bram_if_cntlr@0 {
 			xlnx,edk-special = "BRAM_CTRL";
 			xlnx,write-access = <2>;

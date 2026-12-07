@@ -22,6 +22,9 @@ axi_timer_0:
 axi_uartlite_0:
 - axi_uartlite
 - uartlite
+id_rom_AXI_0:
+- id_rom_AXI
+- None
 microblaze_riscv_0_axi_intc:
 - axi_intc
 - intc

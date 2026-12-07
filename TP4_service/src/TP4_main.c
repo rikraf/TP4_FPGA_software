@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 #include <xil_io.h>
 #include <xil_types.h>
 #include "xparameters.h"
@@ -21,12 +22,15 @@
 #include "xaxiethernet_hw.h"
 
 //Comment this out when building for flash
-#define SKIP_REBOOT
+//#define SKIP_REBOOT
 //Comment this out when using the Single_ETU board
 //#define TP4_COMPACT
 //////////////////// GLOBAL VARIABLES ///////////////////////////////
+//u8 new_adc_chan = 0;
 static u8 send_buf[UDP_SEND_BUFSIZE];
 static u8 hk_send_buf[64];
+//Copy of the build identification ROM, filled in by Read_ID_ROM() at boot
+static u8 id_rom[ID_ROM_BYTES];
 u8 hk_mode = 0;    // 0 = temperatures only, 1 = temperatures + ASIC values
 
 //These timers are used for TCP
@@ -110,6 +114,7 @@ static void udp_hk_packet_send(int len);
 int main ()
 {
 	xil_printf("\n\r****************TP4 service loop********* ***********\n\r");
+	Read_ID_ROM();
 	/* Read LED GPIO MSB before anything writes to it.
 	 * After hardware reset (power-on, CPU_RESET): reads 0x00.
 	 * After software reset (jump to 0): retains the value we wrote last time.
@@ -397,6 +402,9 @@ int main ()
 		{
 			hk_interval_timer= 0;
 			SendHK();
+			//Read_TP4_COMPACT_ADC(new_adc_chan);
+			//new_adc_chan++;
+			//if (new_adc_chan == 4) new_adc_chan = 0;
 		}
 	}
 }
@@ -845,7 +853,15 @@ recv_callback(void *arg, struct udp_pcb *tpcb,
 			udp_cmd_reply(10);
 		}
     	break;
-	    case 0x30:       
+		case 0x29:
+		// Read the build identification ROM (copied into id_rom[] at boot)
+		//Reply: 0xA5, 0x29, then the 64-byte ID block
+			send_buf[0] = 0xA5;
+			send_buf[1] = 0x29;
+			memcpy(send_buf + 2, id_rom, ID_ROM_BYTES);
+			udp_cmd_reply(2 + ID_ROM_BYTES);
+	    	break;
+	    case 0x30:
 		// open shutter
 	    //Pulse the T0_Sync high then low
 	    //Xil_Out32(T0_SYNC_ADDR, 1);
@@ -1160,6 +1176,36 @@ void SendHK(void)
 #else
 	udp_hk_packet_send(12);
 #endif
+}
+
+void Read_ID_ROM(void)
+{
+#ifdef ID_ROM_ADDR
+	//The ROM is little-endian: byte 4k+i is bits [8i+7:8i] of word k
+	for (int k = 0; k < ID_ROM_BYTES / 4; k++)
+	{
+		u32 w = Xil_In32(ID_ROM_ADDR + 4 * k);
+		id_rom[4*k]     = w;
+		id_rom[4*k + 1] = w >> 8;
+		id_rom[4*k + 2] = w >> 16;
+		id_rom[4*k + 3] = w >> 24;
+	}
+#else
+	memset(id_rom, 0, ID_ROM_BYTES);
+#endif
+	if (memcmp(id_rom, "TP4I", 4) != 0)
+	{
+		xil_printf("Build ID ROM not programmed\n\r");
+		return;
+	}
+	char label[33];
+	memcpy(label, id_rom + 32, 32);
+	label[32] = 0;
+	xil_printf("Build ID: %s  compile %d%c  board %d rev %d  gw %02x%02x%02x%02x%s  sw %02x%02x%02x%02x%s\n\r",
+		label, (id_rom[8] << 8) | id_rom[9], id_rom[10] ? id_rom[10] : ' ',
+		id_rom[5], id_rom[6],
+		id_rom[16], id_rom[17], id_rom[18], id_rom[19], (id_rom[7] & 1) ? "+" : "",
+		id_rom[20], id_rom[21], id_rom[22], id_rom[23], (id_rom[7] & 2) ? "+" : "");
 }
 
 void SetIICMux(u16 val)
@@ -1671,46 +1717,48 @@ do {
 } while (i < 320);
 return 0;
 }
-
-/*
-int check_wresponse(int cmd)
+#ifdef TP4_COMPACT
+u16 Read_TP4_COMPACT_ADC(u8 chan)
 {
-  int i,j,k;
-  int fifo_empty;
-  int read;
-  int cmd_resp;
-
-  i=0;      // index into 32 bit values
-  k=0;      // index into nibble counter
-
-  do {
-    fifo_empty = Xil_In32(SC_IN_ADDR+4) & 1;  // The LSB is the FIFO Empty flag
-    i++;
-    //From Claude:
-	if ((i & 0xFFF) == 0) xemacif_input(my_netif_ptr);  // keep draining Eth FIFO while waiting    
-	if (i > 0xFFFFFF) return 1;             // Timeout after trying long enough
-  } while (fifo_empty);
-  for (delay=0; delay<800; delay++) {}                  // wait for more data to come in
-  i=0;
-  read = Xil_In32(SC_IN_ADDR) & 1;        // read or write response
-  do {
-    fifo_empty = Xil_In32(SC_IN_ADDR+4) & 1;  // The LSB is the FIFO Empty flag
-    i++;
-    //From Claude:
-    if ((i & 0xFFF) == 0) xemacif_input(my_netif_ptr);  // keep draining Eth FIFO while waiting
-    if (i > 0xFFFFFF) return 1;             // Timeout after trying long enough
-  }while (fifo_empty);
-  cmd_resp = Xil_In32(SC_IN_ADDR) >> 8;   // command being responded to
-  if (read) {
-    return 1;
-  }
-//  xil_printf("Received register readback for %x\n", cmd_resp);
-  if (cmd_resp != cmd)
-  {
-	xil_printf("Write Resp Fail, cmd = %x resp = %x\n\r", cmd, cmd_resp);
-    return 1;
-  }
-  else
-    return 0;
+	//The ADC is the ADS1015, at IIC address 0x48
+	#define TP4_COMPACT_IIC_ADDRESS 0x48
+	u8 iic_out[3];
+	u8 iic_in[2];
+	//Write the config register
+	//byte 0 is the address pointer, 0'b01 for the config reg
+	//byte 1 is MSBof config data: 
+	//	bit 7, OS = 1
+	//  bit 6, single-ended = 1
+	//  bit 5:4, chan
+	//  bit 3:1, PGA = 011 (2.048vFS for a single-ended input)
+	//  bit 0, mode = 0 (continuous conversion)
+	//so byte 1 = 0xC4 + chan<<4
+	//byte 2 = LSB of config
+	//  bit 7:5 = sample rate = 000
+	// bit 4:0 = comparator stuff, unused, = 00000
+	iic_out[0] = 0x01;
+	iic_out[1] = 0xc4 + (chan<<4);
+	iic_out[2] = 0;
+	XIic_Send(IIC_BASE_ADDRESS, TP4_COMPACT_IIC_ADDRESS, iic_out, 3, XIIC_STOP);
+	if (XIic_WaitBusFree(IIC_BASE_ADDRESS) != XST_SUCCESS) {
+			xil_printf("Error waiting for IIC bus 1\n");
+			}
+	msleep(20);
+	//Write the address pointer reg to select the conversion reg (reg 0)
+	iic_out[0] = 0;
+	XIic_Send(IIC_BASE_ADDRESS, TP4_COMPACT_IIC_ADDRESS, iic_out, 1, XIIC_STOP);
+	if (XIic_WaitBusFree(IIC_BASE_ADDRESS) != XST_SUCCESS) {
+			xil_printf("Error waiting for IIC bus 2\n");
+			}
+	XIic_Recv(IIC_BASE_ADDRESS, TP4_COMPACT_IIC_ADDRESS, iic_in, 2, XIIC_STOP);
+		if (XIic_WaitBusFree(IIC_BASE_ADDRESS) != XST_SUCCESS) {
+			xil_printf("Error waiting for IIC bus 3\n");
+		}
+		u16 adc_out = (iic_in[0]<<8) + iic_in[1];
+	//With the input range set to +-2048mv FS, the 12b output is scaled in 1mv steps
+	//The 4 LS bits are always 0.
+	//The output can go <0 if the analog input is near 0
+	xil_printf("ADC out chan %d = %d mv\n\r",chan, (adc_out>>4));
+return adc_out;
 }
-*/
+#endif

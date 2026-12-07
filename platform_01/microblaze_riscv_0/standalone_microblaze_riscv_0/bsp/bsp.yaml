@@ -182,6 +182,7 @@ drv_info:
     driver: uartlite
     ip_name: axi_uartlite
     path: /opt/2025.2/Vitis/data/embeddedsw/XilinxProcessorIPLib/drivers/uartlite_v3_12
+  id_rom_AXI_0: None
   microblaze_riscv_0_axi_intc:
     driver: intc
     ip_name: axi_intc

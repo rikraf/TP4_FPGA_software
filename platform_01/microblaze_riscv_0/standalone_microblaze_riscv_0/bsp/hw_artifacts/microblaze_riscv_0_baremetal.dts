@@ -13,7 +13,7 @@
         pruned-sdt = <0x1>;
 
         cpus_microblaze_riscv_0: cpus_microblaze_riscv@0 {
-                phandle = <0x12>;
+                phandle = <0x13>;
                 #cpu-mask-cells = <0x1>;
                 compatible = "cpus,cluster";
                 #address-cells = <0x1>;
@@ -22,6 +22,7 @@
                  <0x0 &microblaze_riscv_0_local_memory_dlmb_bram_if_cntlr 0x0 0x100000>,
                  <0x100000 &timepix4_command_out_0 0x100000 0x1000>,
                  <0x101000 &timepix_gpio_AXI_0 0x101000 0x1000>,
+                 <0x102000 &id_rom_AXI_0 0x102000 0x1000>,
                  <0x110000 &timepix4_sc_in_AXI_0 0x110000 0x1000>,
                  <0x40000000 &axi_gpio_cmac 0x40000000 0x10000>,
                  <0x40010000 &axi_gpio_1 0x40010000 0x10000>,
@@ -36,7 +37,7 @@
                 #ranges-size-cells = <0x1>;
 
                 microblaze_riscv_0: cpu@0 {
-                        phandle = <0x13>;
+                        phandle = <0x14>;
                         xlnx,d-axi = <0x1>;
                         xlnx,pmp-entries = <0x0>;
                         xlnx,temporal-depth = <0x0>;
@@ -252,12 +253,12 @@
         };
 
         clock: clocks {
-                phandle = <0x14>;
+                phandle = <0x15>;
                 #address-cells = <0x1>;
                 #size-cells = <0x0>;
 
                 clk_cpu_0: clk_cpu@0 {
-                        phandle = <0x15>;
+                        phandle = <0x16>;
                         compatible = "fixed-clock";
                         reg = <0x0>;
                         clock-frequency = <0x5f5e100>;
@@ -266,7 +267,7 @@
                 };
 
                 clk_bus_0: clk_bus_0@1 {
-                        phandle = <0x10>;
+                        phandle = <0x11>;
                         compatible = "fixed-clock";
                         reg = <0x1>;
                         clock-frequency = <0x5f5e100>;
@@ -276,14 +277,14 @@
         };
 
         amba_pl: amba_pl {
-                phandle = <0xf>;
+                phandle = <0x10>;
                 ranges;
                 compatible = "simple-bus";
                 #address-cells = <0x1>;
                 #size-cells = <0x1>;
 
                 microblaze_riscv_0_axi_intc: interrupt-controller@41200000 {
-                        phandle = <0xc>;
+                        phandle = <0xd>;
                         #interrupt-cells = <0x2>;
                         xlnx,sense-of-irq-edge-type = "Rising";
                         xlnx,edk-special = "INTR_CTRL";
@@ -325,7 +326,7 @@
                 };
 
                 axi_ethernet_0_fifo: axi_fifo_mm_s@44a00000 {
-                        phandle = <0xe>;
+                        phandle = <0xf>;
                         interrupts = <0x1 0x2>;
                         xlnx,select-xpm = <0x0>;
                         xlnx,axis-tuser-width = <0x4>;
@@ -373,7 +374,7 @@
                 };
 
                 axi_gpio_0: gpio@40020000 {
-                        phandle = <0x8>;
+                        phandle = <0x9>;
                         xlnx,gpio-board-interface = "led_8bits";
                         compatible = "xlnx,axi-gpio-2.0", "xlnx,xps-gpio-1.00.a";
                         xlnx,all-outputs = <0x1>;
@@ -403,7 +404,7 @@
                 };
 
                 axi_gpio_1: gpio@40010000 {
-                        phandle = <0x7>;
+                        phandle = <0x8>;
                         xlnx,gpio-board-interface = "Custom";
                         compatible = "xlnx,axi-gpio-2.0", "xlnx,xps-gpio-1.00.a";
                         xlnx,all-outputs = <0x0>;
@@ -432,7 +433,7 @@
                 };
 
                 axi_gpio_cmac: gpio@40000000 {
-                        phandle = <0x6>;
+                        phandle = <0x7>;
                         xlnx,gpio-board-interface = "Custom";
                         compatible = "xlnx,axi-gpio-2.0", "xlnx,xps-gpio-1.00.a";
                         xlnx,all-outputs = <0x0>;
@@ -461,7 +462,7 @@
                 };
 
                 axi_iic_0: i2c@40800000 {
-                        phandle = <0xa>;
+                        phandle = <0xb>;
                         xlnx,iic-freq-khz = <0x64>;
                         compatible = "xlnx,axi-iic-2.1", "xlnx,xps-iic-2.00.a";
                         xlnx,scl-inertial-delay = <0x0>;
@@ -487,7 +488,7 @@
                 };
 
                 axi_timer_0: timer@41c00000 {
-                        phandle = <0xd>;
+                        phandle = <0xe>;
                         interrupts = <0x0 0x2>;
                         compatible = "xlnx,axi-timer-2.0", "xlnx,xps-timer-1.00.a";
                         xlnx,gen1-assert = <0x1>;
@@ -510,7 +511,7 @@
                 };
 
                 axi_uartlite_0: serial@40600000 {
-                        phandle = <0x9>;
+                        phandle = <0xa>;
                         compatible = "xlnx,axi-uartlite-2.0", "xlnx,xps-uartlite-1.00.a";
                         clock-frequency = <0x5f5e100>;
                         xlnx,uartlite-board-interface = "rs232_uart_0";
@@ -528,6 +529,16 @@
                         xlnx,name = "axi_uartlite_0";
                         xlnx,data-bits = <0x8>;
                         xlnx,parity = "No_Parity";
+                };
+
+                id_rom_AXI_0: id_rom_AXI@102000 {
+                        phandle = <0x5>;
+                        compatible = "xlnx,id-rom-AXI-1.0";
+                        status = "okay";
+                        xlnx,ip-name = "id_rom_AXI";
+                        xlnx,edk-iptype = "PERIPHERAL";
+                        reg = <0x102000 0x1000>;
+                        xlnx,name = "id_rom_AXI_0";
                 };
 
                 microblaze_riscv_0_local_memory_dlmb_bram_if_cntlr: lmb_bram_if_cntlr@0 {
@@ -589,7 +600,7 @@
                 };
 
                 timepix4_sc_in_AXI_0: timepix4_sc_in_AXI@110000 {
-                        phandle = <0x5>;
+                        phandle = <0x6>;
                         interrupt-parent = <&microblaze_riscv_0_axi_intc>;
                         interrupts = <0x3 0x2>;
                         compatible = "xlnx,timepix4-sc-in-AXI-1.0";
@@ -612,7 +623,7 @@
                 };
 
                 axi_ethernet_0: ethernet@40c00000 {
-                        phandle = <0xb>;
+                        phandle = <0xc>;
                         xlnx,speed-1-2p5 = <0x3e8>;
                         xlnx,txlane1-placement = "0";
                         xlnx,ip-name = "axi_ethernet";
@@ -673,12 +684,12 @@
                         xlnx,rxlane1-placement = "0";
 
                         axi_ethernet_0_mdio: mdio {
-                                phandle = <0x17>;
+                                phandle = <0x18>;
                                 #address-cells = <0x1>;
                                 #size-cells = <0x0>;
 
                                 axi_ethernet_0phy1: phy@1 {
-                                        phandle = <0x11>;
+                                        phandle = <0x12>;
                                         device_type = "ethernet-phy";
                                         reg = <0x1>;
                                 };
@@ -720,6 +731,7 @@
                 axi_iic_0 = "/amba_pl/i2c@40800000";
                 axi_timer_0 = "/amba_pl/timer@41c00000";
                 axi_uartlite_0 = "/amba_pl/serial@40600000";
+                id_rom_AXI_0 = "/amba_pl/id_rom_AXI@102000";
                 microblaze_riscv_0_local_memory_dlmb_bram_if_cntlr = "/amba_pl/lmb_bram_if_cntlr@0";
                 timepix4_command_out_0 = "/amba_pl/timepix4_command_out_AXI@100000";
                 timepix4_sc_in_AXI_0 = "/amba_pl/timepix4_sc_in_AXI@110000";
