@@ -22,3 +22,6 @@ _ide/.wsdata
 
 # clangd symbol index (editor cache, regenerated automatically)
 .cache/
+
+# BSP build tree (CMake/ninja output, regenerated when the platform is built)
+build_configs/
