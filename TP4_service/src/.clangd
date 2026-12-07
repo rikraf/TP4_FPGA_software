@@ -1,4 +1,4 @@
 
 CompileFlags:
-    Add: [-Wno-unknown-warning-option, -U__linux__, -U__clang__]
+    Add: [-Wno-unknown-warning-option, -U__linux__, -U__clang__, --target=riscv32-unknown-elf]
     Remove: [-m*, -f*]
