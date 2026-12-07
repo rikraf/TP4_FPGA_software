@@ -19,3 +19,6 @@
 
 _ide/logs
 _ide/.wsdata
+
+# clangd symbol index (editor cache, regenerated automatically)
+.cache/
