@@ -585,10 +585,12 @@
 			interrupts = < 3 2 >;
 			compatible = "xlnx,timepix4-sc-in-AXI-1.0";
 			status = "okay";
+			xlnx,invert-data = <0>;
 			xlnx,ip-name = "timepix4_sc_in_AXI";
 			interrupt-names = "sc_irq";
 			xlnx,edk-iptype = "PERIPHERAL";
 			reg = <0x00110000 0x1000>;
+			xlnx,invert-clock = <0>;
 			xlnx,name = "timepix4_sc_in_AXI_0";
 		};
 		timepix_gpio_AXI_0: timepix_gpio_AXI@101000 {

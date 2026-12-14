@@ -20,14 +20,14 @@
 			"pathMap": [],
 			"targetSetup": {
 				"resetSystem": true,
-				"programDevice": false,
+				"programDevice": true,
 				"partialBitstream": false,
 				"skipRevisionCheck": false,
 				"device": {
 					"plDevice": "Auto Detect",
 					"psDevice": "Auto Detect"
 				},
-				"bitstreamFile": "/home/richardraffanti/xilproj/TP4_1CHIP_multipair/TP4_1CHIP_multipair.runs/impl_1/design_1_wrapper.bit",
+				"bitstreamFile": "/home/richardraffanti/xilproj/TP4_1CHIP_multipair/TP4_1CHIP_multipair.configfiles/TP4_1CHIP_MP_01a/TP4_1CHIP_MP_01a.bit",
 				"downloadElf": [
 					{
 						"core": "microblaze_riscv_0",

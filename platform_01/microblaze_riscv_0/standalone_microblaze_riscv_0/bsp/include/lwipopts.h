@@ -23,7 +23,7 @@
 /* #undef SGMII_FIXED_LINK */
 #define MEM_ALIGNMENT 64
 #define MEM_SIZE 131072
-#define MEMP_NUM_PBUF 8
+#define MEMP_NUM_PBUF 16
 #define MEMP_NUM_UDP_PCB 4
 #define MEMP_NUM_TCP_PCB 32
 #define MEMP_NUM_TCP_PCB_LISTEN 8
@@ -59,7 +59,7 @@
 #define UDP_TTL 255
 /* #undef LWIP_UDP_OPT_BLOCK_TX_TILL_COMPLETE */
 
-/* #undef LWIP_TCP */
+#define LWIP_TCP 1
 #define TCP_MSS 1460
 #define TCP_SND_BUF 8192
 #define TCP_WND 2048
@@ -69,12 +69,12 @@
 #define TCP_QUEUE_OOSEQ 1
 #define TCP_SND_QUEUELEN   16 * TCP_SND_BUF/TCP_MSS
 
-#define CHECKSUM_GEN_TCP	    1
-#define CHECKSUM_GEN_UDP     1
+#define CHECKSUM_GEN_TCP	   0
+#define CHECKSUM_GEN_UDP    0
 #define CHECKSUM_GEN_IP    1
-#define CHECKSUM_CHECK_TCP   1
-#define CHECKSUM_CHECK_UDP   1
-#define CHECKSUM_CHECK_IP    1
+#define CHECKSUM_CHECK_TCP  0
+#define CHECKSUM_CHECK_UDP  0
+#define CHECKSUM_CHECK_IP   0
 
 /* #undef LWIP_FULL_CSUM_OFFLOAD_RX */
 /* #undef LWIP_FULL_CSUM_OFFLOAD_TX */
@@ -95,8 +95,8 @@
 /* #undef LWIP_STATS */
 /* #undef LWIP_STATS_DISPLAY */
 
-#define LWIP_DEBUG 1
-#define DBG_TYPES_ON DBG_LEVEL_WARNING
+/* #undef LWIP_DEBUG */
+/* #undef DBG_TYPES_ON */
 /* #undef IP_DEBUG */
 /* #undef TCP_DEBUG */
 /* #undef TCP_INPUT_DEBUG */
@@ -111,7 +111,7 @@
 /* #undef PBUF_DEBUG */
 /* #undef DHCP_DEBUG */
 /* #undef ACD_DEBUG */
-#define MEMP_DEBUG LWIP_DBG_LEVEL_SEVERE|LWIP_DBG_ON
+/* #undef MEMP_DEBUG */
 /* #undef OS_IS_FREERTOS */
 /* #undef LWIP_PROVIDE_ERRNO */
 /* #undef DEFAULT_THREAD_PRIO */

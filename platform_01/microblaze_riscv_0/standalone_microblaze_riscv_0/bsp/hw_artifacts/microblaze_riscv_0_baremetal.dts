@@ -605,10 +605,12 @@
                         interrupts = <0x3 0x2>;
                         compatible = "xlnx,timepix4-sc-in-AXI-1.0";
                         status = "okay";
+                        xlnx,invert-data = <0x0>;
                         xlnx,ip-name = "timepix4_sc_in_AXI";
                         interrupt-names = "sc_irq";
                         xlnx,edk-iptype = "PERIPHERAL";
                         reg = <0x110000 0x1000>;
+                        xlnx,invert-clock = <0x0>;
                         xlnx,name = "timepix4_sc_in_AXI_0";
                 };
 
