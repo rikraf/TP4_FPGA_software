@@ -67,6 +67,16 @@
 #define ID_ROM_ADDR XPAR_ID_ROM_AXI_0_BASEADDR
 #endif
 #define ID_ROM_BYTES 64
+//Board types: the hardware ID byte (offset 0x05) of the ID ROM, which the release
+//script takes from the WHICH_HW parameter of the gateware.  HW_TYPE_DEFAULT is used
+//when the ROM is not programmed.
+#define HW_SINGLE_ETU   0
+#define HW_TP4_COMPACT  1
+#define HW_TYPE_DEFAULT HW_SINGLE_ETU
+extern u8 hw_type;
+const char *hw_type_name(u8 type);
+//First and last TMP102 fitted, as indexes from TEMPSENSOR1, for this hw_type
+void temp_sensor_range(u8 *first, u8 *last);
 #ifdef CRUNCHED
 //The Gain and Offset LUT RAMs for the TOT gain/offset cores
 #define GAIN_BRAM_ADDR XPAR_AXI_BRAM_CTRL_GAIN_S_AXI_BASEADDR

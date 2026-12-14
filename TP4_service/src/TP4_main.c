@@ -23,14 +23,14 @@
 
 //Comment this out when building for flash
 //#define SKIP_REBOOT
-//Comment this out when using the Single_ETU board
-//#define TP4_COMPACT
 //////////////////// GLOBAL VARIABLES ///////////////////////////////
 //u8 new_adc_chan = 0;
 static u8 send_buf[UDP_SEND_BUFSIZE];
 static u8 hk_send_buf[64];
 //Copy of the build identification ROM, filled in by Read_ID_ROM() at boot
 static u8 id_rom[ID_ROM_BYTES];
+//Board type, HW_SINGLE_ETU or HW_TP4_COMPACT: taken from the ID ROM by Read_ID_ROM()
+u8 hw_type = HW_TYPE_DEFAULT;
 u8 hk_mode = 0;    // 0 = temperatures only, 1 = temperatures + ASIC values
 
 //These timers are used for TCP
@@ -758,15 +758,12 @@ recv_callback(void *arg, struct udp_pcb *tpcb,
     		//cmdp[2:3] = T_HIGH, 16-bit left-justified, big-endian
     		//cmdp[4:5] = T_LOW,  16-bit left-justified, big-endian
     		//cmdp[6:7] = Configuration register, big-endian
-			u8 which;
+			u8 which, first, last;
 			u8 tbuf[3];
-			#ifdef TP4_COMPACT
-			//The TP4_COMPACT hardware has a single TEMP102, at address 0x49, and needs +true ALERT output
-			for (which = 1; which < 2; which++)
-			#else
-			//The Single_ETU hardware has 4 TEMP102s, 0x48 to 0x4b, and needs -true ALERT output
-			for (which = 0; which < 4; which++)
-			#endif 
+			//TP4_COMPACT has a single TEMP102, at 0x49, and needs +true ALERT output;
+			//Single_ETU has 4 TEMP102s, 0x48 to 0x4b, and needs -true ALERT output
+			temp_sensor_range(&first, &last);
+			for (which = first; which <= last; which++)
 			{
 				// Configuration register first. Must keep TM=0 (comparator mode) and
 				// POL=0 (ALERT active low) or the hardware interlock will not work.
@@ -804,12 +801,15 @@ recv_callback(void *arg, struct udp_pcb *tpcb,
 		//send_buf[3+4*n]  = T_HIGH LSB
 		//send_buf[4+4*n]  = T_LOW MSB
 		//send_buf[5+4*n]  = T_LOW LSB
+		//Sensor n is at 0x48 + n; slots for sensors not fitted are 0
 		{
-			u8 which;
+			u8 which, first, last;
 			u8 ptrbuf[1];   // not named pbuf - this file already uses lwIP's struct pbuf
 			send_buf[0] = 0xA5;
 			send_buf[1] = 0x27;
-			for (which = 0; which < 4; which++)
+			memset(send_buf + 2, 0, 16);
+			temp_sensor_range(&first, &last);
+			for (which = first; which <= last; which++)
 			{
 				ptrbuf[0] = 0x03;                                 // point at THIGH
 				XIic_Send(IIC_BASE_ADDRESS, TEMPSENSOR1 + which, ptrbuf, 1, XIIC_STOP);
@@ -825,19 +825,22 @@ recv_callback(void *arg, struct udp_pcb *tpcb,
 			}
 			udp_cmd_reply(18);
 			// Leave the pointer back on the temperature register so SendHK() still works.
-			for (which = 0; which < 4; which++) {
+			for (which = first; which <= last; which++) {
 				XIic_Send(IIC_BASE_ADDRESS, TEMPSENSOR1 + which, iic_temp_cmd, 1, XIIC_STOP);
 				XIic_WaitBusFree(IIC_BASE_ADDRESS);
 			}
 		}
     	break;
 		case 0x28:        
-		// Read the four TMP102 temperatures, I2C only
+		// Read the TMP102 temperatures, I2C only
+		//Reply: 0xA5, 0x28, then 2 bytes per sensor n at 0x48 + n; 0 if not fitted
 		{
-			u8 which;
+			u8 which, first, last;
 			send_buf[0] = 0xA5;
 			send_buf[1] = 0x28;
-			for (which = 0; which < 4; which++)
+			memset(send_buf + 2, 0, 8);
+			temp_sensor_range(&first, &last);
+			for (which = first; which <= last; which++)
 			{
 				XIic_Send(IIC_BASE_ADDRESS, TEMPSENSOR1 + which, iic_temp_cmd, 1, XIIC_STOP);
 				if (XIic_WaitBusFree(IIC_BASE_ADDRESS) != XST_SUCCESS) {
@@ -1101,8 +1104,11 @@ void SendHK(void)
     hk_send_buf[3] = 0;   			//reserved, keeps the data 4-byte aligned
 	
 	volatile int delay;
-	u8 which_temp;
-	for (which_temp = 0; which_temp < 4; which_temp++)
+	u8 which_temp, first, last;
+	//Slot n is the sensor at 0x48 + n; slots for sensors not fitted are 0
+	memset(hk_send_buf + 4, 0, 8);
+	temp_sensor_range(&first, &last);
+	for (which_temp = first; which_temp <= last; which_temp++)
 	{
 		XIic_Send(IIC_BASE_ADDRESS, TEMPSENSOR1 + which_temp, iic_temp_cmd, 1, XIIC_STOP);
 		//xil_printf("Reading temperature 1\n");
@@ -1195,9 +1201,15 @@ void Read_ID_ROM(void)
 #endif
 	if (memcmp(id_rom, "TP4I", 4) != 0)
 	{
-		xil_printf("Build ID ROM not programmed\n\r");
+		xil_printf("Build ID ROM not programmed: assuming %s hardware\n\r", hw_type_name(hw_type));
 		return;
 	}
+	//Hardware ID byte: the WHICH_HW parameter of the gateware build
+	if (id_rom[5] == HW_SINGLE_ETU || id_rom[5] == HW_TP4_COMPACT)
+		hw_type = id_rom[5];
+	else
+		xil_printf("Build ID ROM: unknown hardware ID %d, assuming %s\n\r",
+			id_rom[5], hw_type_name(hw_type));
 	char label[33];
 	memcpy(label, id_rom + 32, 32);
 	label[32] = 0;
@@ -1206,6 +1218,21 @@ void Read_ID_ROM(void)
 		id_rom[5], id_rom[6],
 		id_rom[16], id_rom[17], id_rom[18], id_rom[19], (id_rom[7] & 1) ? "+" : "",
 		id_rom[20], id_rom[21], id_rom[22], id_rom[23], (id_rom[7] & 2) ? "+" : "");
+	xil_printf("Hardware: %s\n\r", hw_type_name(hw_type));
+}
+
+const char *hw_type_name(u8 type)
+{
+	return type == HW_TP4_COMPACT ? "TP4_COMPACT" : "Single_ETU";
+}
+
+//The TMP102 temperature sensors fitted, as indexes from TEMPSENSOR1 (0x48):
+//Single_ETU has 4 (0x48 to 0x4b), TP4_COMPACT has one (0x49).  Replies and HK
+//packets keep a slot for all 4, so slot n is always address 0x48 + n.
+void temp_sensor_range(u8 *first, u8 *last)
+{
+	if (hw_type == HW_TP4_COMPACT) { *first = 1;  *last = 1; }
+	else                           { *first = 0;  *last = 3; }
 }
 
 void SetIICMux(u16 val)
@@ -1717,7 +1744,7 @@ do {
 } while (i < 320);
 return 0;
 }
-#ifdef TP4_COMPACT
+//Only for TP4_COMPACT hardware (hw_type == HW_TP4_COMPACT)
 u16 Read_TP4_COMPACT_ADC(u8 chan)
 {
 	//The ADC is the ADS1015, at IIC address 0x48
@@ -1761,4 +1788,3 @@ u16 Read_TP4_COMPACT_ADC(u8 chan)
 	xil_printf("ADC out chan %d = %d mv\n\r",chan, (adc_out>>4));
 return adc_out;
 }
-#endif
