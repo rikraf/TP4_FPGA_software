@@ -184,15 +184,15 @@ int read_response(int cmd, int words);
 //Read a value from the internal ADC of the TP4
 u32 Read_TP4_ADC(void);
 //u8 ascii_to_val(char hex_digit);
-//Set the Offset LUT to some initial value
-u32 Set_Offset_LUT_Column(void);
-//Set the Gain LUT to some initial value
-u32 Set_Gain_LUT_Column(void);
-//u32 Read_Gain_LUT(void);
-//Set one column of the GAIN LUT to a series of values
-int Prog_Gain_LUT(u16 col, u16* val);
 //Set one column of the Offset LUT to a series of values
-int Prog_Offset_LUT(u16 col, u16* val);
+int Set_Offset_LUT_Column(u16 col, u16* val);
+//Set one column of the GAIN LUT to a series of values
+int Set_Gain_LUT_Column(u16 col, u16* val);
+//u32 Read_Gain_LUT(void);
+//Set the Gain LUT to some initial value
+int Prog_Gain_LUT(void);
+//Set the Offset LUT to some initial value
+int Prog_Offset_LUT(void);
 
 //Called when a packet received by GbEMAC
 void recv_callback(void *arg, struct udp_pcb *tpcb, struct pbuf *p, struct ip4_addr *addr, u16_t port);

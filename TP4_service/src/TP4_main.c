@@ -372,9 +372,9 @@ int main ()
 	XIntc_Enable(IntPtr, 1);
 	#ifdef CRUNCHED
 	xil_printf("Setting Offset LUT\n");
-	Set_Offset_LUT();
+	Prog_Offset_LUT();
 	xil_printf("Setting Gain LUT\n");
-	Set_Gain_LUT();
+	Prog_Gain_LUT();
 	//Read_Gain_LUT();
 	#endif
 	while(1)
@@ -885,7 +885,7 @@ recv_callback(void *arg, struct udp_pcb *tpcb,
 	    	Set_Gain_LUT_Column(cmdp[2] | (cmdp[3] << 8),(u16*)(cmdp + 4));
 	    	break;
 	    case 0x33:
-	    	Prog_Offset_LUT(cmdp[2] | (cmdp[3] << 8),(u16*)(cmdp + 4));
+	    	Set_Offset_LUT_Column(cmdp[2] | (cmdp[3] << 8),(u16*)(cmdp + 4));
 	    	break;
 	    case 0x40:
 	    	Write_GPIO(3, CENTROID_TIME_WIN_MASK, *(u16*)(cmdp+2));
@@ -1494,7 +1494,7 @@ u32 check_resp_FIFO(u8 num, u32 *buf)
 //  to each, in a rectangular region.
 //Or, set the _LOW_VALUE = _HIGH_VALUE to initialize the LUTs to a useful value
 #ifdef CRUNCHED
-u32 Set_Offset_LUT(void)
+int Prog_Offset_LUT(void)
 {
 #define OS_REGION_MIN_ROW 100
 #define OS_REGION_MAX_ROW 200
@@ -1520,7 +1520,7 @@ for (col = 0; col < 448; col++)
 return 0;
 }
 
-u32 Set_Gain_LUT(void)
+int Prog_Gain_LUT(void)
 {
 #define GAIN_REGION_MIN_ROW 125
 #define GAIN_REGION_MAX_ROW 150
@@ -1565,7 +1565,7 @@ int Set_Gain_LUT_Column(u16 col, u16* val)
 	}
 return 0;
 }
-int Prog_Offset_LUT(u16 col, u16* val)
+int Set_Offset_LUT_Column(u16 col, u16* val)
 {
 	if (col > 447) return -1;
 	u16 row;
