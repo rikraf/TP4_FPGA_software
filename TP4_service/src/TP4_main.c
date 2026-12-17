@@ -31,6 +31,8 @@ static u8 hk_send_buf[64];
 static u8 id_rom[ID_ROM_BYTES];
 //Board type, HW_SINGLE_ETU or HW_TP4_COMPACT: taken from the ID ROM by Read_ID_ROM()
 u8 hw_type = HW_TYPE_DEFAULT;
+//1 if the gateware has the crunched data path: set by Read_ID_ROM()
+u8 crunched = 0;
 u8 hk_mode = 0;    // 0 = temperatures only, 1 = temperatures + ASIC values
 
 //These timers are used for TCP
@@ -41,7 +43,7 @@ volatile u32 tickcntr = 0;
 u32 recvd_pkt_number = 0;
 //Increment when timer times out, send an HK packet when it hits desired value
 u32 elapsed_time = 0;
-//HK_rate = 0 turns it off altogether, else rate is in 1/4 sec increment
+//HK_rate = 0 turns it off altogether, else the interval in ticks of about 1.25 s
 u8 HK_rate = 4;
 
 u16 last_cmd_pkt_ser_no = -1;
@@ -370,12 +372,15 @@ int main ()
 	//Enable only the timer and the Ethernet FIFO interrupts
 	XIntc_Enable(IntPtr, 0);
 	XIntc_Enable(IntPtr, 1);
-	#ifdef CRUNCHED
-	xil_printf("Setting Offset LUT\n");
-	Prog_Offset_LUT();
-	xil_printf("Setting Gain LUT\n");
-	Prog_Gain_LUT();
-	//Read_Gain_LUT();
+	#ifdef CRUNCHED_SUPPORT
+	if (crunched)
+	{
+		xil_printf("Setting Offset LUT\n");
+		Prog_Offset_LUT();
+		xil_printf("Setting Gain LUT\n");
+		Prog_Gain_LUT();
+		//Read_Gain_LUT();
+	}
 	#endif
 	while(1)
 	{
@@ -386,7 +391,7 @@ int main ()
 
 			if (TcpFastTmrFlag)
 			{
-				//This gets called about every 250ms
+				//This gets called about every 1.25 s (every 5th 250 ms timer interrupt)
 				TcpFastTmrFlag = 0;
 				elapsed_time++;
 				max_xmit_interval_timer++;
@@ -880,14 +885,16 @@ recv_callback(void *arg, struct udp_pcb *tpcb,
 	      Xil_Out32(SHUTTER_ADDR, 0);
 	      xil_printf("Closing Shutter\n\r");
 	      break;
-#ifdef CRUNCHED
+#ifdef CRUNCHED_SUPPORT
+	    //Ignored unless the gateware has the crunched data path
 	    case 0x32:
-	    	Set_Gain_LUT_Column(cmdp[2] | (cmdp[3] << 8),(u16*)(cmdp + 4));
+	    	if (crunched) Set_Gain_LUT_Column(cmdp[2] | (cmdp[3] << 8),(u16*)(cmdp + 4));
 	    	break;
 	    case 0x33:
-	    	Set_Offset_LUT_Column(cmdp[2] | (cmdp[3] << 8),(u16*)(cmdp + 4));
+	    	if (crunched) Set_Offset_LUT_Column(cmdp[2] | (cmdp[3] << 8),(u16*)(cmdp + 4));
 	    	break;
 	    case 0x40:
+	    	if (!crunched) break;
 	    	Write_GPIO(3, CENTROID_TIME_WIN_MASK, *(u16*)(cmdp+2));
 	    	Write_GPIO(3, CENTROID_EPS_MASK, *(u16*)(cmdp+4));
 	    	Write_GPIO(2, CENTROID_LOW_PIX_MASK, *(u16*)(cmdp+6));
@@ -1199,11 +1206,28 @@ void Read_ID_ROM(void)
 #else
 	memset(id_rom, 0, ID_ROM_BYTES);
 #endif
+#ifdef CRUNCHED_SUPPORT
+	//Until the ROM says otherwise: the platform has the crunched peripherals
+	crunched = 1;
+#endif
 	if (memcmp(id_rom, "TP4I", 4) != 0)
 	{
-		xil_printf("Build ID ROM not programmed: assuming %s hardware\n\r", hw_type_name(hw_type));
+		xil_printf("Build ID ROM not programmed: assuming %s hardware, %s data path\n\r",
+			hw_type_name(hw_type), crunched ? "crunched" : "raw");
 		return;
 	}
+	//Features byte: bit 0 = crunched data path (centroider in the block design)
+	if (id_rom[ID_ROM_FEATURES] & ID_ROM_FEAT_CRUNCHED)
+	{
+#ifdef CRUNCHED_SUPPORT
+		crunched = 1;
+#else
+		xil_printf("Build ID ROM: gateware is crunched, but this software was built for a"
+			" platform without the crunched peripherals: not using them\n\r");
+#endif
+	}
+	else
+		crunched = 0;
 	//Hardware ID byte: the WHICH_HW parameter of the gateware build
 	if (id_rom[5] == HW_SINGLE_ETU || id_rom[5] == HW_TP4_COMPACT)
 		hw_type = id_rom[5];
@@ -1218,7 +1242,7 @@ void Read_ID_ROM(void)
 		id_rom[5], id_rom[6],
 		id_rom[16], id_rom[17], id_rom[18], id_rom[19], (id_rom[7] & 1) ? "+" : "",
 		id_rom[20], id_rom[21], id_rom[22], id_rom[23], (id_rom[7] & 2) ? "+" : "");
-	xil_printf("Hardware: %s\n\r", hw_type_name(hw_type));
+	xil_printf("Hardware: %s, %s data path\n\r", hw_type_name(hw_type), crunched ? "crunched" : "raw");
 }
 
 const char *hw_type_name(u8 type)
@@ -1285,13 +1309,14 @@ void Write_GPIO(u8 whichone, u32 mask, u32 value)
 		GPIO1_reg = GPIO1_reg | value;
 		Xil_Out32(XPAR_AXI_GPIO_1_BASEADDR, GPIO1_reg);
 	}
-#ifdef CRUNCHED
-	else if (whichone == 2)
+#ifdef CRUNCHED_SUPPORT
+	//The centroider ports exist only in crunched gateware
+	else if (whichone == 2 && crunched)
 	{
 		GPIO_CENT_port1_reg = GPIO_CENT_port1_reg | value;
 		Xil_Out32(CENTROID_PORT1_ADDR, GPIO_CENT_port1_reg);
 	}
-	else if (whichone == 3)
+	else if (whichone == 3 && crunched)
 	{
 		GPIO_CENT_port2_reg = GPIO_CENT_port2_reg | value;
 		Xil_Out32(CENTROID_PORT2_ADDR, GPIO_CENT_port2_reg);
@@ -1493,7 +1518,7 @@ u32 check_resp_FIFO(u8 num, u32 *buf)
 //In order to test the gain and offset LUT functions, we'll write one of two values
 //  to each, in a rectangular region.
 //Or, set the _LOW_VALUE = _HIGH_VALUE to initialize the LUTs to a useful value
-#ifdef CRUNCHED
+#ifdef CRUNCHED_SUPPORT
 int Prog_Offset_LUT(void)
 {
 #define OS_REGION_MIN_ROW 100

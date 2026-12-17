@@ -5,8 +5,8 @@
 #include <xil_types.h>
 #define INCLUDE_OTHER_HK
 //#define PRINT_PKT_MSG
-//Comment out for the  RAW hardware
-//#define CRUNCHED
+//The crunched data path (gain/offset LUTs and centroider) is no longer chosen here:
+//see CRUNCHED_SUPPORT and crunched below.
 
 
 
@@ -77,10 +77,28 @@ extern u8 hw_type;
 const char *hw_type_name(u8 type);
 //First and last TMP102 fitted, as indexes from TEMPSENSOR1, for this hw_type
 void temp_sensor_range(u8 *first, u8 *last);
-#ifdef CRUNCHED
-//The Gain and Offset LUT RAMs for the TOT gain/offset cores
+//Crunched data path (gain/offset LUTs and centroider).  The code for it is compiled
+//in (CRUNCHED_SUPPORT) when the platform's xparameters.h has the crunched peripherals,
+//and used at run time (crunched) only when bit 0 of the ID ROM's features byte
+//(offset 0x0B) says the gateware has them.  The release script sets that bit when
+//the block design contains the AXIS_CENTROIDER IP.
+#define ID_ROM_FEATURES 0x0B
+#define ID_ROM_FEAT_CRUNCHED 0x01
+#if defined(XPAR_AXI_GPIO_CENTROID_BASEADDR) && \
+	(defined(XPAR_AXI_BRAM_CTRL_GAIN_BASEADDR) || defined(XPAR_AXI_BRAM_CTRL_GAIN_S_AXI_BASEADDR))
+#define CRUNCHED_SUPPORT
+#endif
+extern u8 crunched;
+#ifdef CRUNCHED_SUPPORT
+//The Gain and Offset LUT RAMs for the TOT gain/offset cores.  Older exports name
+//them with _S_AXI_ in the middle.
+#ifdef XPAR_AXI_BRAM_CTRL_GAIN_BASEADDR
+#define GAIN_BRAM_ADDR XPAR_AXI_BRAM_CTRL_GAIN_BASEADDR
+#define OFFSET_BRAM_ADDR XPAR_AXI_BRAM_CTRL_OFFSET_BASEADDR
+#else
 #define GAIN_BRAM_ADDR XPAR_AXI_BRAM_CTRL_GAIN_S_AXI_BASEADDR
 #define OFFSET_BRAM_ADDR XPAR_AXI_BRAM_CTRL_OFFSET_S_AXI_BASEADDR
+#endif
 //The Centroider addresses- see centroider doc
 #define CENTROID_PORT1_ADDR XPAR_AXI_GPIO_CENTROID_BASEADDR
 #define CENTROID_PORT2_ADDR XPAR_AXI_GPIO_CENTROID_BASEADDR+8
