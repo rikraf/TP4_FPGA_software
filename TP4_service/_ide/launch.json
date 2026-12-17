@@ -27,7 +27,7 @@
 					"plDevice": "Auto Detect",
 					"psDevice": "Auto Detect"
 				},
-				"bitstreamFile": "/home/richardraffanti/xilproj/TP4_1CHIP_multipair/TP4_1CHIP_multipair.configfiles/TP4_1CHIP_MP_01a/TP4_1CHIP_MP_01a.bit",
+				"bitstreamFile": "/home/richardraffanti/xilproj/TP4_1CHIP_CRUNCHED_VCU128/TP4_1CHIP_CRUNCHED.runs/impl_1/design_1_wrapper.bit",
 				"downloadElf": [
 					{
 						"core": "microblaze_riscv_0",

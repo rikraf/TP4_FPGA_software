@@ -129,7 +129,7 @@ proc_config:
       permission: readonly
       type: string
       value: '  -march=rv32i_zicsr_zifencei -mabi=ilp32 -DSDT;-c'
-      default: '  -march=rv32imc_zicsr_zifencei -mabi=ilp32 -DSDT;-c'
+      default: '  -march=rv32imafc_zicsr_zifencei_zicbom -mabi=ilp32f -DSDT;-c'
       options: []
       description: Compiler Flags used in BSP and library generation.'-c'flag stands
         for 'compile and assemble, but do not link'.Without this flag, gcc tries to
@@ -150,6 +150,14 @@ include_folder: include
 lib_folder: lib
 libsrc_folder: libsrc
 drv_info:
+  axi_bram_ctrl_gain:
+    driver: bram
+    ip_name: axi_bram_ctrl
+    path: /opt/2025.2/Vitis/data/embeddedsw/XilinxProcessorIPLib/drivers/bram_v4_13
+  axi_bram_ctrl_offset:
+    driver: bram
+    ip_name: axi_bram_ctrl
+    path: /opt/2025.2/Vitis/data/embeddedsw/XilinxProcessorIPLib/drivers/bram_v4_13
   axi_ethernet_0:
     driver: axiethernet
     ip_name: axi_ethernet
@@ -166,6 +174,10 @@ drv_info:
     driver: gpio
     ip_name: axi_gpio
     path: /opt/2025.2/Vitis/data/embeddedsw/XilinxProcessorIPLib/drivers/gpio_v4_12
+  axi_gpio_centroid:
+    driver: gpio
+    ip_name: axi_gpio
+    path: /opt/2025.2/Vitis/data/embeddedsw/XilinxProcessorIPLib/drivers/gpio_v4_12
   axi_gpio_cmac:
     driver: gpio
     ip_name: axi_gpio
@@ -174,6 +186,10 @@ drv_info:
     driver: iic
     ip_name: axi_iic
     path: /opt/2025.2/Vitis/data/embeddedsw/XilinxProcessorIPLib/drivers/iic_v3_14
+  axi_quad_spi_0:
+    driver: spi
+    ip_name: axi_quad_spi
+    path: /opt/2025.2/Vitis/data/embeddedsw/XilinxProcessorIPLib/drivers/spi_v4_15
   axi_timer_0:
     driver: tmrctr
     ip_name: axi_timer
